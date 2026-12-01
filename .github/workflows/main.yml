@@ -24,7 +24,7 @@ env:
 
 jobs: # FUCK MY LIFE BROOOOO
     Windows:
-        runs-on: windows-latest
+        runs-on: windows-2022
 
         steps:
             - uses: actions/checkout@v7
