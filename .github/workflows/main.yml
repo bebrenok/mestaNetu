@@ -35,6 +35,7 @@ jobs: # FUCK MY LIFE BROOOOO
               with: 
                 haxe-version: ${{ env.HAXE_VERSION }}
 
+
             - name: Install libs
               shell: pwsh
               run: |
@@ -51,26 +52,33 @@ jobs: # FUCK MY LIFE BROOOOO
                     exit $LASTEXITCODE
                   }
                 }
+
                 Run haxelib setup C:/haxelib
                 Run haxelib install hxpkg --quiet
                 Run haxelib run hxpkg install
-                if (Test-Path .haxelib/lime) {
-                  Remove-Item -Recurse -Force -LiteralPath .haxelib/lime
+
+                # Use a separate directory for the custom Lime repository.
+                New-Item -ItemType Directory -Force -Path ".haxelib/lime-custom" | Out-Null
+
+                Run git clone https://github.com/FunkinCrew/lime .haxelib/lime-custom/git
+                Run git -C .haxelib/lime-custom/git fetch --all --tags --prune
+                Run git -C .haxelib/lime-custom/git checkout ${{ env.LIME_HASH }}
+                Run git -C .haxelib/lime-custom/git submodule sync --recursive
+                Run git -C .haxelib/lime-custom/git submodule update --init --recursive --force
+
+                Run haxelib dev lime .haxelib/lime-custom/git
+
+                if (Test-Path .haxelib/lime-custom/git/project/obj) {
+                  Remove-Item -Recurse -Force -LiteralPath .haxelib/lime-custom/git/project/obj
                 }
-                Run git clone https://github.com/FunkinCrew/lime .haxelib/lime/git
-                Run git -C .haxelib/lime/git fetch --all --tags --prune
-                Run git -C .haxelib/lime/git checkout ${{ env.LIME_HASH }}
-                Run git -C .haxelib/lime/git submodule sync --recursive
-                Run git -C .haxelib/lime/git submodule update --init --recursive --force
-                Run haxelib dev lime .haxelib/lime/git
-                if (Test-Path .haxelib/lime/git/project/obj) {
-                  Remove-Item -Recurse -Force -LiteralPath .haxelib/lime/git/project/obj
+
+                if (Test-Path .haxelib/lime-custom/git/ndll) {
+                  Remove-Item -Recurse -Force -LiteralPath .haxelib/lime-custom/git/ndll
                 }
-                if (Test-Path .haxelib/lime/git/ndll) {
-                  Remove-Item -Recurse -Force -LiteralPath .haxelib/lime/git/ndll
-                }
+
                 Run haxelib path lime
                 Run haxelib run lime rebuild cpp -release
+
                 
             - name: Compile build
               run: haxelib run lime build windows -D ${{inputs.buildFlags}}
